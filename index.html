@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CLUTCH — Do What Matters Now</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between px-8 py-5 border-b border-gray-800">
+    <h1 class="text-2xl font-bold tracking-tight">
+      CLUTCH <span class="text-orange-500">.</span>
+    </h1>
+    <div id="authSection">
+      <button 
+        onclick="signInWithGoogle()"
+        id="signInBtn"
+        class="bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium 
+               rounded-xl px-4 py-2 border border-gray-700 transition-all">
+        Connect Google Calendar
+      </button>
+      <div id="userInfo" class="hidden items-center gap-3">
+        <span id="userName" class="text-sm text-gray-400"></span>
+        <button 
+          onclick="signOut()"
+          class="text-xs text-gray-600 hover:text-gray-400 ml-3">
+          Sign out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="max-w-2xl mx-auto px-6 py-12">
+
+    <!-- NOW Engine -->
+    <div id="nowEngine" class="mb-12">
+      <div class="text-center mb-8">
+        <p class="text-gray-500 text-sm uppercase tracking-widest mb-2">
+          Right Now
+        </p>
+        <h2 class="text-4xl font-bold">What matters most.</h2>
+      </div>
+
+      <div id="nowCard" class="hidden bg-gray-900 border border-gray-800 
+                                rounded-2xl p-8 mb-4">
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex-1">
+            <p id="nowTaskDesc" class="text-xl font-semibold text-white mb-2"></p>
+            <p id="nowDeadline" class="text-sm text-gray-500"></p>
+          </div>
+          <div id="nowRiskBadge" class="ml-4 px-3 py-1 rounded-full text-sm font-bold">
+          </div>
+        </div>
+        <div id="nowAction" class="text-orange-400 text-sm mb-6"></div>
+        <div class="flex gap-3">
+          <button 
+            onclick="handleNowStart()"
+            class="flex-1 bg-orange-500 hover:bg-orange-400 text-white 
+                   font-semibold rounded-xl px-4 py-3 transition-all">
+            ⚡ Start This Now
+          </button>
+          <button 
+            onclick="handleNowComplete()"
+            class="bg-gray-800 hover:bg-gray-700 text-white 
+                   font-semibold rounded-xl px-4 py-3 transition-all">
+            ✅ Done
+          </button>
+        </div>
+      </div>
+
+      <div id="nowEmpty" class="hidden text-center py-8 text-gray-600">
+        No pending tasks. Add one below.
+      </div>
+
+      <div id="nowLoading" class="text-center py-8 text-gray-600 animate-pulse">
+        Finding your most important task...
+      </div>
+    </div>
+
+    <!-- Divider -->
+    <div class="border-t border-gray-800 mb-12"></div>
+
+    <!-- Add Task Section -->
+    <div class="mb-10">
+      <h2 class="text-2xl font-bold mb-2">Add a task</h2>
+      <p class="text-gray-400 mb-6">
+        Describe it naturally. CLUTCH will handle the rest.
+      </p>
+
+      <div class="relative">
+        <textarea
+          id="taskInput"
+          rows="3"
+          placeholder="e.g. I have a machine learning assignment due in 3 days and haven't started..."
+          class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 
+                 text-white placeholder-gray-600 focus:outline-none 
+                 focus:border-orange-500 resize-none"
+        ></textarea>
+        <button
+          onclick="toggleVoice()"
+          id="voiceBtn"
+          class="absolute bottom-3 right-3 text-gray-600 hover:text-orange-500 
+                 transition-all text-xl"
+          title="Speak your task">
+          🎤
+        </button>
+      </div>
+
+      <div id="voiceStatus" class="hidden mt-2 text-sm text-orange-400 animate-pulse">
+        🔴 Listening... speak your task now
+      </div>
+
+      <div class="flex gap-3 mt-4">
+        <input
+          type="datetime-local"
+          id="deadlineInput"
+          class="bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 
+                 text-white focus:outline-none focus:border-orange-500"
+        />
+        <button
+          onclick="analyzeTask()"
+          class="flex-1 bg-orange-500 hover:bg-orange-400 text-white 
+                 font-semibold rounded-xl px-6 py-3 transition-all duration-200"
+        >
+          Analyze Task →
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="hidden text-center py-10">
+      <div class="text-orange-500 text-lg animate-pulse">
+        CLUTCH is thinking...
+      </div>
+    </div>
+
+    <!-- Output Section -->
+    <div id="outputSection" class="hidden">
+
+      <!-- Risk Score -->
+      <div id="riskCard" class="rounded-2xl p-6 mb-6 border">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold">Deadline Risk Score</h3>
+          <span id="riskScore" class="text-4xl font-bold"></span>
+        </div>
+        <div id="riskReasons" class="space-y-2"></div>
+      </div>
+
+      <!-- Reverse Plan -->
+      <div class="bg-gray-900 rounded-2xl p-6 mb-6 border border-gray-800">
+        <h3 class="text-lg font-semibold mb-4">Your Reverse Plan</h3>
+        <div id="reversePlan" class="space-y-3"></div>
+      </div>
+
+      <!-- Calendar Block Button -->
+      <div id="calendarSection" class="hidden mb-6">
+        <button
+          onclick="handleCalendarBlock()"
+          class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 
+                 hover:border-orange-500 text-white font-semibold rounded-2xl 
+                 px-6 py-4 transition-all duration-200">
+          📅 Block Focus Time on Google Calendar
+        </button>
+        <div id="calendarConfirm" class="hidden mt-3 text-center text-sm text-green-400">
+        </div>
+      </div>
+
+      <!-- Accountability Card -->
+      <div id="accountabilitySection" class="hidden mb-6">
+        <button
+          onclick="generateAccountabilityCard()"
+          class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 
+                 hover:border-orange-500 text-white font-semibold rounded-2xl 
+                 px-6 py-4 transition-all duration-200">
+          🤝 Create Accountability Card
+        </button>
+
+        <div id="accountabilityCard" class="hidden mt-4 bg-gray-900 border 
+                                             border-gray-700 rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-white">Your Commitment</h3>
+            <span id="cardStatus" class="text-xs px-2 py-1 rounded-full 
+                                          bg-yellow-900 text-yellow-300">
+              Pending
+            </span>
+          </div>
+
+          <p id="cardTaskName" class="text-gray-300 text-sm mb-4"></p>
+
+          <div class="bg-gray-800 rounded-xl p-3 mb-4">
+            <p class="text-xs text-gray-500 mb-1">Share this link with your buddy:</p>
+            <div class="flex items-center gap-2">
+              <p id="cardLink" class="text-orange-400 text-xs flex-1 break-all"></p>
+              <button onclick="copyCardLink()"
+                class="text-xs text-gray-400 hover:text-white shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-600">
+            Your buddy can open this link to see if you completed the task.
+          </p>
+        </div>
+      </div>
+
+      <!-- Start For Me -->
+      <div id="startForMeSection" class="hidden mb-6">
+        <button
+          onclick="startForMe()"
+          class="w-full bg-red-600 hover:bg-red-500 text-white font-bold 
+                 rounded-2xl px-6 py-4 text-lg transition-all duration-200"
+        >
+          ⚡ Start For Me — Generate First Draft
+        </button>
+        <div id="draftOutput" class="mt-6 bg-gray-900 rounded-2xl p-6 
+                                      border border-red-900 hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold">Your Head Start</h3>
+            <button onclick="copyDraft()"
+              class="text-sm text-orange-400 hover:text-orange-300">
+              Copy →
+            </button>
+          </div>
+          <div id="draftContent" class="text-gray-300 leading-relaxed 
+                                         whitespace-pre-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <div class="mt-10">
+        <h3 class="text-lg font-semibold mb-4 text-gray-400">All Tasks</h3>
+        <div id="taskList" class="space-y-3"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="firebase-config.js"></script>
+  <script src="gemini.js"></script>
+  <script src="calendar.js"></script>
+  <script src="tasks.js"></script>
+  <script src="voice.js"></script>
+  <script src="accountability.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
